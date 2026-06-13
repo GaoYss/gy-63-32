@@ -1,71 +1,53 @@
-from datetime import datetime
-
-from fastapi import HTTPException
-
-from app.core.store import store
+from app.modules.points import repository as points_repo
 from app.modules.points.models import PointAdjustRequest, PointRecord, RedeemRequest, RedeemResult, Reward
+from app.modules.points.validators import validate_point_adjust, validate_redeem
 
 
 def list_rewards() -> list[Reward]:
-    return [Reward(**reward) for reward in store.rewards.values()]
+    return [Reward(**reward) for reward in points_repo.list_rewards()]
 
 
 def list_point_records(member_id: int | None = None) -> list[PointRecord]:
-    records = store.point_records
-    if member_id is not None:
-        records = [record for record in records if record["member_id"] == member_id]
-    return [PointRecord(**record) for record in records]
+    return [PointRecord(**record) for record in points_repo.list_point_records(member_id)]
 
 
 def redeem_reward(payload: RedeemRequest) -> RedeemResult:
-    member = store.members.get(payload.member_id)
-    reward = store.rewards.get(payload.reward_id)
-    if not member:
-        raise HTTPException(status_code=404, detail="会员不存在")
-    if not reward:
-        raise HTTPException(status_code=404, detail="兑换商品不存在")
-    if reward["stock"] <= 0:
-        raise HTTPException(status_code=400, detail="库存不足")
-    if member["points"] < reward["points_cost"]:
-        raise HTTPException(status_code=400, detail="会员积分不足")
+    member, reward = validate_redeem(payload.member_id, payload.reward_id)
 
-    member["points"] -= reward["points_cost"]
-    reward["stock"] -= 1
-    record = {
-        "id": store.next_record_id(),
-        "member_id": member["id"],
-        "change": -reward["points_cost"],
-        "type": "redeem",
-        "note": f"兑换{reward['title']}",
-        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-    }
-    store.point_records.append(record)
+    new_points = member["points"] - reward["points_cost"]
+    new_stock = reward["stock"] - 1
+
+    points_repo.update_member_points(member["id"], new_points)
+    points_repo.update_reward(reward["id"], {"stock": new_stock})
+
+    record = points_repo.create_point_record(
+        member_id=member["id"],
+        change=-reward["points_cost"],
+        record_type="redeem",
+        note=f"兑换{reward['title']}",
+    )
+
+    updated_reward = points_repo.get_reward(reward["id"])
 
     return RedeemResult(
         member_id=member["id"],
-        reward=Reward(**reward),
-        remaining_points=member["points"],
+        reward=Reward(**updated_reward),
+        remaining_points=new_points,
         record=PointRecord(**record),
     )
 
 
 def adjust_points(payload: PointAdjustRequest) -> PointRecord:
-    member = store.members.get(payload.member_id)
-    if not member:
-        raise HTTPException(status_code=404, detail="会员不存在")
-    if payload.change == 0:
-        raise HTTPException(status_code=400, detail="积分变动不能为0")
-    if member["points"] + payload.change < 0:
-        raise HTTPException(status_code=400, detail="调整后积分不能小于0")
+    member = validate_point_adjust(payload.member_id, payload.change)
 
-    member["points"] += payload.change
-    record = {
-        "id": store.next_record_id(),
-        "member_id": member["id"],
-        "change": payload.change,
-        "type": "earn" if payload.change > 0 else "adjust",
-        "note": payload.note,
-        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-    }
-    store.point_records.append(record)
+    new_points = member["points"] + payload.change
+    points_repo.update_member_points(member["id"], new_points)
+
+    record_type = "earn" if payload.change > 0 else "adjust"
+    record = points_repo.create_point_record(
+        member_id=member["id"],
+        change=payload.change,
+        record_type=record_type,
+        note=payload.note,
+    )
     return PointRecord(**record)

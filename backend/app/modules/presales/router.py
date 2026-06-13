@@ -1,8 +1,7 @@
 from fastapi import APIRouter
 
 from app.modules.presales.models import Presale, PresaleCreate, PresaleOrder, PresaleOrderCreate
-from app.core.store import store
-from app.modules.presales.service import create_presale, list_presales, reserve_presale
+from app.modules.presales.service import create_presale, list_presales, list_presale_orders, reserve_presale
 
 router = APIRouter()
 
@@ -24,4 +23,4 @@ def post_presale_order(payload: PresaleOrderCreate) -> PresaleOrder:
 
 @router.get("/orders", response_model=list[PresaleOrder])
 def get_presale_orders() -> list[PresaleOrder]:
-    return [PresaleOrder(**order) for order in store.presale_orders]
+    return list_presale_orders()

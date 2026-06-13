@@ -1,14 +1,12 @@
-from app.core.store import store
+from app.modules.recommendations import repository as recommendations_repo
 from app.modules.recommendations.models import FruitRecommendation
 
 
 def list_recommendations(member_id: int | None = None) -> list[FruitRecommendation]:
-    favorites: set[str] = set()
-    if member_id and member_id in store.members:
-        favorites = set(store.members[member_id]["favorite_categories"])
+    favorites = recommendations_repo.get_member_favorites(member_id) if member_id else set()
 
     recommendations = []
-    for fruit in store.fruits.values():
+    for fruit in recommendations_repo.list_fruits():
         reason = "新鲜度高，适合作为今日主推"
         if fruit["category"] in favorites:
             reason = "匹配会员偏好，建议优先推荐"
