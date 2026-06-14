@@ -18,6 +18,10 @@ def get_member(member_id: int) -> Member:
     return _with_level(members_repo.get_member(member_id))
 
 
+def get_member_dict(member_id: int) -> dict | None:
+    return members_repo.get_member(member_id)
+
+
 def create_member(payload: MemberCreate) -> Member:
     validate_level_id(payload.level_id)
     member = members_repo.create_member(payload)
@@ -32,3 +36,7 @@ def update_member(member_id: int, payload: MemberUpdate) -> Member:
         validate_level_id(updates["level_id"])
     member = members_repo.update_member(member_id, updates)
     return _with_level(member)
+
+
+def adjust_member_points(member_id: int, change: int) -> dict:
+    return members_repo.adjust_member_points(member_id, change)

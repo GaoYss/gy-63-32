@@ -1,7 +1,8 @@
 from fastapi import HTTPException
 
 from app.modules.points import repository as points_repo
-from app.modules.members.validators import ensure_member_exists
+from app.modules.members.validators import ensure_member_exists, validate_points_change
+from app.modules.members import service as members_service
 
 
 def ensure_reward_exists(reward_id: int) -> None:
@@ -12,9 +13,9 @@ def ensure_reward_exists(reward_id: int) -> None:
 
 def validate_redeem(member_id: int, reward_id: int) -> tuple[dict, dict]:
     ensure_member_exists(member_id)
+    member = members_service.get_member_dict(member_id)
     ensure_reward_exists(reward_id)
 
-    member = points_repo.get_member(member_id)
     reward = points_repo.get_reward(reward_id)
 
     if reward["stock"] <= 0:
@@ -26,12 +27,4 @@ def validate_redeem(member_id: int, reward_id: int) -> tuple[dict, dict]:
 
 
 def validate_point_adjust(member_id: int, change: int) -> dict:
-    ensure_member_exists(member_id)
-
-    member = points_repo.get_member(member_id)
-    if change == 0:
-        raise HTTPException(status_code=400, detail="积分变动不能为0")
-    if member["points"] + change < 0:
-        raise HTTPException(status_code=400, detail="调整后积分不能小于0")
-
-    return member
+    return validate_points_change(member_id, change)

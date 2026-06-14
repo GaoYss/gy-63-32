@@ -3,16 +3,6 @@ from datetime import datetime
 from app.core.store import store
 
 
-def get_member(member_id: int) -> dict | None:
-    return store.members.get(member_id)
-
-
-def update_member_points(member_id: int, points: int) -> dict:
-    member = store.members[member_id]
-    member["points"] = points
-    return member
-
-
 def list_rewards() -> list[dict]:
     return list(store.rewards.values())
 

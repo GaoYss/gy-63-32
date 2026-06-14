@@ -21,3 +21,9 @@ def update_member(member_id: int, updates: dict) -> dict:
     existing = store.members[member_id]
     existing.update(updates)
     return existing
+
+
+def adjust_member_points(member_id: int, change: int) -> dict:
+    member = store.members[member_id]
+    member["points"] = member["points"] + change
+    return member

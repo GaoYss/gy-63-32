@@ -1,9 +1,14 @@
 from app.modules.recommendations import repository as recommendations_repo
 from app.modules.recommendations.models import FruitRecommendation
+from app.modules.members import service as members_service
 
 
 def list_recommendations(member_id: int | None = None) -> list[FruitRecommendation]:
-    favorites = recommendations_repo.get_member_favorites(member_id) if member_id else set()
+    favorites: set[str] = set()
+    if member_id:
+        member_dict = members_service.get_member_dict(member_id)
+        if member_dict:
+            favorites = set(member_dict["favorite_categories"])
 
     recommendations = []
     for fruit in recommendations_repo.list_fruits():

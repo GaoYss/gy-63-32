@@ -2,10 +2,6 @@ from app.core.store import store
 from app.modules.presales.models import PresaleCreate, PresaleOrderCreate
 
 
-def get_member(member_id: int) -> dict | None:
-    return store.members.get(member_id)
-
-
 def list_presales() -> list[dict]:
     return list(store.presales.values())
 

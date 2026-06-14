@@ -1,6 +1,6 @@
 from app.modules.presales import repository as presales_repo
 from app.modules.presales.models import Presale, PresaleCreate, PresaleOrder, PresaleOrderCreate
-from app.modules.presales.validators import validate_presale_dates, validate_reserve
+from app.modules.presales.validators import validate_presale_create, validate_reserve
 
 
 def _presale(data: dict) -> Presale:
@@ -16,7 +16,7 @@ def list_presale_orders() -> list[PresaleOrder]:
 
 
 def create_presale(payload: PresaleCreate) -> Presale:
-    validate_presale_dates(payload.start_date, payload.end_date)
+    validate_presale_create(payload)
     presale = presales_repo.create_presale(payload)
     return _presale(presale)
 
